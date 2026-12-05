@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>替买测试工具 · SOL + BSC 一页双链</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f4f5f2; --surface:#ffffff; --surface2:#eef1ed; --line:#dde3dd;
+  --text:#101613; --muted:#5b6b60; --faint:#8a9a8f;
+  --accent:#0a7a55; --accent2:#14b67a; --accent-soft:#e6f4ec;
+  --warn-bg:#fff7e6; --warn-line:#f0d48a; --warn-text:#7a5a00;
+  --danger:#c2410c; --danger-bg:#fff1e6;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sans:'Noto Sans SC',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#0b100d; --surface:#121814; --surface2:#1a231c; --line:#243028; --text:#e8efe9; --muted:#9db0a2; --faint:#6f8576; --accent:#2dd49a; --accent2:#2dd49a; --accent-soft:#122a20; --warn-bg:#2a2210; --warn-line:#6b5518; --warn-text:#f5d67a; --danger-bg:#2b1a10; }
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.6}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button,input,select{font:inherit}
+button,[role="button"]{min-height:44px}
+.topbar{max-width:1120px;margin:0 auto;padding:18px 20px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;font-weight:700;text-transform:uppercase}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 5px var(--accent-soft)}
+.net{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:var(--surface);padding:7px 10px;border-radius:999px;color:var(--muted)}
+.hero{max-width:1120px;margin:0 auto;padding:18px 20px 8px}
+.hero h1{font-size:clamp(32px,6vw,56px);line-height:.95;letter-spacing:-.04em;margin:10px 0 12px;font-weight:900}
+.hero h1 span{color:var(--accent)}
+.hero p.lead{font-size:17px;color:var(--muted);max-width:720px;margin:0}
+.hero p.lead strong{color:var(--text)}
+.flow{max-width:1120px;margin:18px auto 0;padding:0 20px}
+.flow-inner{background:var(--text);color:var(--bg);border-radius:18px;padding:18px;display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:center}
+@media(max-width:700px){.flow-inner{grid-template-columns:1fr;text-align:left}.arrow{transform:rotate(90deg);justify-self:start}}
+.flow-box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:14px}
+@media(prefers-color-scheme:dark){.flow-box{background:rgba(255,255,255,.06)}}
+.flow-box b{display:block;font-size:14px} .flow-box span{font-size:12px;opacity:.75;font-family:var(--mono);word-break:break-all}
+.arrow{font-size:20px;opacity:.7;text-align:center}
+.layout{max-width:1120px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1.35fr .85fr;gap:18px;align-items:start}
+@media(max-width:880px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.card-h{padding:18px 20px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.card-h h2{margin:0;font-size:18px;letter-spacing:-.02em} .card-h p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.step{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent);font-weight:700}
+.card-b{padding:18px 20px 20px}
+.divider{height:1px;background:var(--line);margin:18px 0}
+label{display:block;font-size:13px;font-weight:700;margin:16px 0 6px}
+label:first-child{margin-top:0}
+.hint{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+input[type=text],input[type=number]{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;outline:none}
+input:focus{border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:560px){.row{grid-template-columns:1fr}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--surface);padding:8px 12px;border-radius:999px;font-family:var(--mono);font-size:13px;cursor:pointer;min-height:36px}
+.chip.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn{width:100%;border:0;border-radius:12px;padding:13px 16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--accent);color:white}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-dark{background:var(--text);color:var(--bg)}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
+.btn-row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px} @media(max-width:560px){.btn-row{grid-template-columns:1fr}}
+.walletbox{display:flex;gap:12px;align-items:center;background:var(--surface2);border:1px dashed var(--line);border-radius:12px;padding:13px}
+.walletbox .avatar{width:42px;height:42px;border-radius:10px;background:var(--accent);color:white;display:grid;place-items:center;font-weight:900;flex-shrink:0}
+.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+.pill{display:inline-flex;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;font-family:var(--mono);white-space:nowrap;flex-shrink:0}
+.quote{background:var(--accent-soft);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;display:none}
+.quote.show{display:block}
+.quote-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.quote-grid div{background:var(--surface);border-radius:10px;padding:10px} .quote-grid span{font-size:11px;color:var(--muted);display:block} .quote-grid b{font-family:var(--mono);font-size:13px}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.6}
+.err{background:var(--danger-bg);border:1px solid #f3b38a;color:var(--danger);border-radius:12px;padding:12px 14px;font-size:13px;display:none;margin-top:12px;word-break:break-word}
+.err.show{display:block}
+.log{background:#0b100d;color:#b7f5d6;border-radius:12px;padding:14px;font-family:var(--mono);font-size:12px;line-height:1.7;min-height:110px;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.log .dim{color:#7aa88d} .log .ok{color:#2dd49a}
+.checklist{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.checklist li{display:flex;gap:11px;background:var(--surface2);border-radius:12px;padding:12px}
+.checklist li i{width:26px;height:26px;border-radius:50%;background:var(--text);color:var(--bg);display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px}
+.checklist b{font-size:13px} .checklist p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.result{display:none;margin-top:14px;border:1.5px solid var(--accent);border-radius:12px;padding:14px;background:var(--accent-soft)}
+.result.show{display:block}
+.result a{font-weight:700}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px} .kv:last-child{border:0} .kv span{color:var(--muted)}
+.small{font-size:12px;color:var(--muted)}
+select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+.progress{height:6px;background:var(--surface2);border-radius:999px;overflow:hidden;margin-top:12px;display:none} .progress.show{display:block} .progress i{display:block;height:100%;background:var(--accent);width:30%;transition:width .4s}
+footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);font-size:12px}
+.tabs{max-width:1120px;margin:22px auto 0;padding:0 20px;display:flex;gap:10px;flex-wrap:wrap}
+.tab{flex:1;min-width:220px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 16px;cursor:pointer;color:var(--text)}
+.tab b{display:block;font-size:16px} .tab span{font-size:12px;color:var(--muted);line-height:1.5;display:block;margin-top:2px}
+.tab.active{border-color:var(--text);background:var(--text);color:var(--bg)} .tab.active span{color:var(--bg);opacity:.75}
+.tab .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);margin-bottom:6px}
+.tab.active .tag{background:rgba(255,255,255,.16);color:inherit}
+.panel{display:none}.panel.show{display:block}
+.compare{max-width:1120px;margin:18px auto 0;padding:0 20px}
+.compare-inner{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;overflow:hidden}
+.compare table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+.compare th,.compare td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.compare th{font-size:12px;color:var(--muted)}
+@media(max-width:700px){.compare table,.compare thead,.compare tbody,.compare tr,.compare th,.compare td{display:block;width:100%}.compare thead{display:none}.compare td{border:0;padding:5px 0}.compare tr{border-bottom:1px solid var(--line);padding:8px 0}}
+.bsc-accent{color:#96690a} @media(prefers-color-scheme:dark){.bsc-accent{color:#f0b90b}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="badge"><span class="dot"></span> 一页双链 · 替买测试工具</div><div class="net">SOLANA · JUPITER V6 &nbsp;|&nbsp; BSC · STOXES.FUN</div></div>
+
+<header class="hero">
+  <div class="step">ONE PAGE — TWO ROUTES</div>
+  <h1>你出钱，<br>让 A <span>被记为买家</span></h1>
+  <p class="lead">同一个目标，两个工具都在这一页里，点上方标签切换。A <strong>不需要配合、不需要签名、不需要在线</strong>。<strong>SOL 路线</strong>用 Jupiter 把 receiver 设为 A，归因待实测；<strong>BSC 路线</strong>用 stoxes.fun 的公开函数 <strong>buyFor</strong>，合约事件里明文写 <strong>buyer = A</strong>，GMGN 已有实证记为 A 买入（样本交易见 BSC 页）。</p>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" id="tabSol" role="tab"><span class="tag">SOLANA · 待实测</span><b>① SOL — Jupiter 直达 A</b><span>你出 SOL，Token 直接进 A 的 ATA。测 GMGN 按收货方还是签名方归因。</span></button>
+  <button class="tab" id="tabBsc" role="tab"><span class="tag">BSC · 已有实证</span><b>② BSC — stoxes.fun buyFor</b><span>你出 BNB，合约把 buyer 写成 A。仅限该平台曲线阶段、未毕业的币。</span></button>
+</div>
+
+<div class="compare"><div class="compare-inner">
+  <b style="font-size:15px">两条路线，先看清区别再选</b>
+  <table><thead><tr><th style="width:18%"></th><th>SOL · Jupiter</th><th>BSC · stoxes.fun buyFor</th></tr></thead><tbody>
+  <tr><td><b>记名依据</b></td><td>没有字段替 A 说话，只能指望 GMGN 按收币方 / 余额变化归因</td><td><code class="mono">Bought</code> 事件明文 <code class="mono">buyer = recipient</code>，GMGN 按此记名</td></tr>
+  <tr><td><b>状态</b></td><td>未实证 — 那发 0.5 SOL 测试就是裁判</td><td>已实证显示买入并计入盈亏；跟单引擎是否触发还差一发实测</td></tr>
+  <tr><td><b>适用范围</b></td><td>任意 Solana Token</td><td>仅 stoxes.fun 平台、曲线阶段的币；毕业上 PancakeSwap 后 buyFor 会 revert</td></tr>
+  <tr><td><b>你要装的钱包</b></td><td>Phantom / Solflare / OKX 钱包</td><td>MetaMask / OKX 钱包 / Rabby 等 EVM 钱包，切到 BNB Chain</td></tr>
+  </tbody></table>
+</div></div>
+
+<div id="panelSol" class="panel show">
+<div class="flow"><div class="flow-inner">
+  <div class="flow-box"><b>① 你 — Taker / Payer</b><span>签名 · 扣 SOL · 付 Gas</span></div><div class="arrow">→</div>
+  <div class="flow-box"><b>② Jupiter Swap</b><span>真实 DEX 成交 · 有价格 / 路由</span></div><div class="arrow">→</div>
+  <div class="flow-box"><b>③ A 钱包 — Receiver</b><span>Token 余额增加 · 本人零操作</span></div>
+</div></div>
+
+<main class="layout">
+  <!-- LEFT: TOOL -->
+  <section class="card">
+    <div class="card-h"><div><div class="step">01 — CONNECT</div><h2>连接你的钱包</h2><p>用你出 SOL 的钱包签名，支持 Phantom / Solflare / OKX 钱包。OKX 需在钱包里切到 Solana 网络。</p></div><span class="pill" id="walletStatus">未连接</span></div>
+    <div class="card-b">
+      <div class="walletbox">
+        <div class="avatar">◎</div>
+        <div style="flex:1;min-width:0"><div id="walletAddr" class="mono">尚未连接钱包</div><div id="walletBal" class="small">连接后显示 SOL 余额</div></div>
+      </div>
+      <div class="hint" style="margin-top:12px;margin-bottom:6px">选择钱包连接 — 点哪个就用哪个签名付款：</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px">
+        <button class="btn btn-dark" id="btnConnectPhantom" data-label="Phantom">Phantom</button>
+        <button class="btn btn-dark" id="btnConnectOkx" data-label="OKX 钱包" style="background:#000;color:#fff;border:1px solid #000">OKX 钱包</button>
+        <button class="btn btn-dark" id="btnConnectSolflare" data-label="Solflare">Solflare</button>
+      </div>
+      <button class="btn btn-ghost" id="btnDisconnect" disabled style="margin-top:8px;width:100%">断开连接</button>
+      <div class="hint" id="walletHint">支持 Phantom、Solflare、OKX 钱包。OKX 钱包走它注入的 Solana 通道（window.okxwallet.solana），连接 / 签名流程与 Phantom 相同；请先在 OKX 里切到 Solana 网络并解锁。工具运行在浏览器本地，不会上传私钥。所有交易都需要你在钱包里点确认。若提示未检测到钱包，请安装并解锁对应扩展，或在该钱包 App 的内置浏览器打开本页。</div>
+
+      <div class="divider"></div>
+      <div class="step">02 — PARAMETERS</div><h2 style="margin:6px 0 0;font-size:18px">测试参数</h2>
+
+      <label for="inputA">A 的钱包地址（接收方）</label>
+      <input type="text" id="inputA" placeholder="例如：7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU" autocomplete="off" spellcheck="false">
+      <div class="hint">跟单的人跟的就是这个地址。Token 会发到它对应的 Associated Token Account。</div>
+
+      <label for="inputMint">目标 Token 合约地址（Mint）</label>
+      <input type="text" id="inputMint" placeholder="粘贴 Solana Token Mint 地址" autocomplete="off" spellcheck="false">
+      <div class="hint" id="tokenInfo">输入 Mint 后自动识别代币信息。建议选流动性正常、非刚开盘的 Token，避免被 GMGN 过滤误判。</div>
+
+      <div class="row">
+        <div>
+          <label for="inputAmount">买入金额（SOL）</label>
+          <input type="number" id="inputAmount" value="0.5" min="0.01" step="0.05">
+          <div class="chips" id="amountChips">
+            <button class="chip" data-amt="0.1">0.1 SOL</button>
+            <button class="chip active" data-amt="0.5">0.5 SOL · 推荐</button>
+            <button class="chip" data-amt="1">1.0 SOL</button>
+          </div>
+          <div class="hint">别用粉尘金额测试：太小可能被最低金额过滤，测出假阴性。</div>
+        </div>
+        <div>
+          <label for="inputSlippage">滑点容忍</label>
+          <select id="inputSlippage"><option value="50">0.5%</option><option value="100" selected>1.0%</option><option value="300">3.0%</option><option value="500">5.0%</option></select>
+          <div class="hint">报价来自 Jupiter 聚合路由（Raydium / Pump / Meteora 等）。</div>
+          <label style="margin-top:14px">优先费</label>
+          <select id="inputPriority"><option value="auto" selected>自动（推荐）</option><option value="none">不额外设置</option></select>
+        </div>
+      </div>
+
+      <div class="warn" style="margin-top:18px"><strong>⚠ 真金白银提醒：</strong>这笔 Swap 花的是你的真实 SOL，买到的 Token 归 A 所有、进 A 的钱包，你拿不回来。先确认金额和地址再执行。</div>
+      <div class="err" id="errorBox"></div>
+
+      <div class="divider"></div>
+      <div class="step">03 — QUOTE &amp; EXECUTE</div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn btn-ghost" id="btnQuote">获取报价</button>
+        <button class="btn btn-primary" id="btnSwap">一键 Swap 直达 A →</button>
+      </div>
+      <div class="progress" id="progress"><i id="progressBar"></i></div>
+
+      <div class="quote" id="quoteBox">
+        <div style="display:flex;justify-content:space-between;align-items:center"><b>报价预览</b><span class="pill" id="quoteTime">—</span></div>
+        <div class="quote-grid">
+          <div><span>预计收到（进 A 钱包）</span><b id="qOut">—</b></div>
+          <div><span>价格影响</span><b id="qImpact">—</b></div>
+          <div><span>路由</span><b id="qRoute">—</b></div>
+          <div><span>最低收到（扣滑点后）</span><b id="qMin">—</b></div>
+        </div>
+      </div>
+
+      <div class="result" id="resultBox">
+        <b>✅ Swap 已上链 — 去 GMGN 验证归因</b>
+        <div class="kv"><span>交易签名</span><span class="mono" id="rSig" style="max-width:62%;text-align:right"></span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="chip" id="btnCopySig">复制签名</button>
+          <a class="chip" id="linkSolscan" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Solscan 查看 ↗</a>
+          <a class="chip" id="linkGmgn" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">GMGN 看 A 的动态 ↗</a>
+        </div>
+        <p class="small" style="margin:10px 0 0">把交易签名发出来，就能帮你判读 GMGN 到底标的是 Buy 还是 Transfer。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: GUIDE + LOG -->
+  <div style="display:grid;gap:18px">
+    <section class="card">
+      <div class="card-h"><div><div class="step">BEFORE YOU TEST</div><h2>测试前先做这 3 步</h2><p>顺序错了，结果不可信。</p></div></div>
+      <div class="card-b">
+        <ul class="checklist">
+          <li><i>1</i><div><b>先建好 GMGN 跟单任务</b><p>用你自己的 GMGN 账号跟单 A，Fixed Buy 设 0.01 SOL，市值 / 流动性 / 销毁比例等过滤全部关掉，钱包备好钱。必须在测试交易之前建。</p></div></li>
+          <li><i>2</i><div><b>再用本工具发 Swap</b><p>金额用 0.5 SOL 左右，选流动性正常的 Token。A 全程什么都不用做。</p></div></li>
+          <li><i>3</i><div><b>等 1–2 分钟，分开看两个读数</b><p>① GMGN 里 A 的动态标 Buy 还是 Transfer —— 这是归因结论；② 你的跟单任务有没有真跟买 —— 标了 Buy 没跟，是过滤问题，还能调。</p></div></li>
+        </ul>
+        <div class="divider"></div>
+        <div class="kv"><span>标 Buy + 跟买成功</span><b style="color:var(--accent)">路线成立 ✅</b></div>
+        <div class="kv"><span>标 Buy + 没跟买</span><b>查过滤设置</b></div>
+        <div class="kv"><span>标 Transfer</span><b style="color:var(--danger)">单方面方案到此为止</b></div>
+        <p class="small">原理：GMGN 按链上 Swap 事件 + 余额变化归因。如果它按签名付钱方归因，这笔就算在你头上；按收货方归因，才算 A 买入。解析器是黑盒，只能实测。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><div class="step">EXECUTION LOG</div><h2>执行日志</h2></div><button class="chip" id="btnClearLog">清空</button></div>
+      <div class="card-b"><div class="log" id="logBox"><span class="dim">等待操作… 连接钱包后开始。</span></div></div>
+    </section>
+
+    <section class="card"><div class="card-b">
+      <b style="font-size:14px">常见失败原因</b>
+      <ul class="small" style="margin:8px 0 0;padding-left:18px;line-height:1.9">
+        <li>A 的 Token 账户不存在 — 工具会自动先帮 A 创建 ATA（你付租金，约 0.002 SOL）</li>
+        <li>报价过期 — 重新点获取报价再执行</li>
+        <li>滑点超限 — 提高滑点或换流动性更好的 Token</li>
+        <li>钱包不支持 Versioned Transaction — 换最新版 Phantom / OKX 钱包 / Solflare</li>
+        <li>OKX 连不上 — 先在 OKX 钱包里切到 Solana 网络、解锁，再点上方「OKX 钱包」按钮（不要点 Phantom 按钮）</li>
+      </ul>
+    </div></section>
+  </div>
+</main>
+</div><!-- /panelSol -->
+
+<div id="panelBsc" class="panel">
+<div class="flow"><div class="flow-inner">
+  <div class="flow-box"><b>① 你 — Origin / Payer</b><span>签名 · 付 BNB · 多付的退回 refundTo</span></div><div class="arrow">→</div>
+  <div class="flow-box"><b>② Stoxes Portal · buyFor</b><span>按曲线价交割 · 发 Bought 事件</span></div><div class="arrow">→</div>
+  <div class="flow-box"><b>③ A 钱包 — Buyer / Recipient</b><span>buyer 字段 = A · Token 进 A · 零操作</span></div>
+</div></div>
+
+<main class="layout">
+  <section class="card">
+    <div class="card-h"><div><div class="step">BSC 01 — CONNECT</div><h2>连接你的 EVM 钱包</h2><p>用你出 BNB 的钱包签名，推荐 MetaMask / OKX 钱包 / Rabby。工具会自动切到 BNB Chain（56）。</p></div><span class="pill" id="bscWalletStatus">未连接</span></div>
+    <div class="card-b">
+      <div class="walletbox">
+        <div class="avatar" style="background:#96690a">B</div>
+        <div style="flex:1;min-width:0"><div id="bscWalletAddr" class="mono">尚未连接钱包</div><div id="bscWalletBal" class="small">连接后显示 BNB 余额</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+        <button class="btn btn-dark" id="btnBscConnect">连接钱包</button>
+        <button class="btn btn-ghost" id="btnBscDisconnect" disabled>断开</button>
+      </div>
+      <div class="hint">BSC 工具在 Phantom 里签不了，要用 MetaMask / OKX 钱包 / Rabby 等 EVM 钱包，或在钱包 App 内置浏览器打开本页。用 OKX 钱包时切到 EVM / BNB Chain 网络即可，它同样走 window.ethereum 通道连接。</div>
+
+      <div class="divider"></div>
+      <div class="step">BSC 02 — PARAMETERS</div><h2 style="margin:6px 0 0;font-size:18px">buyFor 参数</h2>
+
+      <label for="bscPortal">Stoxes Portal 合约地址</label>
+      <input type="text" id="bscPortal" value="0x7e22b0F25712ca3a7993bf137Aa9B506FF40410B" placeholder="粘贴 StoxesBnbAuditedIntegratorPortal 合约地址（0x7e22…410B）" autocomplete="off" spellcheck="false">
+      <div class="hint">已预填对话里确认的 stoxes.fun Portal 地址，可改。执行前请打开下方样本交易，在 BscScan 上核对 To 地址与此一致再执行 —— 地址填错，BNB 就打给错的合约。样本交易：<a href="https://bscscan.com/tx/0x60ba7e648d77538479541a30c52e22447748a01e66e629273c8e38d933c38ff7" target="_blank" rel="noopener">0x60ba…38ff7 ↗</a></div>
+
+      <label for="bscToken">目标 Token 合约地址（stoxes.fun 曲线阶段）</label>
+      <input type="text" id="bscToken" placeholder="0x… 必须是该平台未毕业的币" autocomplete="off" spellcheck="false">
+      <div class="hint">毕业到 PancakeSwap 后再调 buyFor 会直接 revert；普通 BSC 代币用不了这个函数。</div>
+
+      <label for="bscRecipient">A 的钱包地址（recipient = 被记为 buyer 的人）</label>
+      <input type="text" id="bscRecipient" placeholder="0x… 跟单的人跟的就是这个地址" autocomplete="off" spellcheck="false">
+      <div class="hint">合约 <span class="mono">Bought</span> 事件的 buyer 字段写的就是这个地址，GMGN 按它记买入。</div>
+
+      <label for="bscRefund">退款地址 refundTo（可留空）</label>
+      <input type="text" id="bscRefund" placeholder="留空 = 默认退回你连接的钱包" autocomplete="off" spellcheck="false">
+      <div class="hint">曲线交割多付的部分退到这里，不能是零地址。</div>
+
+      <div class="row">
+        <div>
+          <label for="bscAmount">买入金额（BNB）</label>
+          <input type="number" id="bscAmount" value="0.3" min="0.01" step="0.05">
+          <div class="chips" id="bscAmountChips">
+            <button class="chip" data-amt="0.05">0.05 · 小额试</button>
+            <button class="chip active" data-amt="0.3">0.3 · 同样本量</button>
+            <button class="chip" data-amt="0.5">0.5 BNB</button>
+          </div>
+          <div class="hint">合约要求 msg.value 必须等于 quoteAmount，工具会自动对齐，不用你手算。</div>
+        </div>
+        <div>
+          <label for="bscMinOut">minTokensOut（最小到账，原始单位整数）</label>
+          <input type="text" id="bscMinOut" value="0" autocomplete="off" spellcheck="false">
+          <div class="hint">防滑点下限，单位是 Token 的最小单位（raw），不是人类数量。第一次小额测试可填 0；正式金额请先在 BscScan 模拟或按曲线报价算好再填，填 0 等于不设滑点保护。</div>
+        </div>
+      </div>
+
+      <div class="warn" style="margin-top:18px"><strong>⚠ 真金白银提醒：</strong>这笔花的是你的真实 BNB，买到的 Token 归 A 所有。另注意：该平台 2026-11-28 才部署，对话核查时 BscScan 未见其提交安全审计；buyFor 是单笔原子交易，敞口就是单笔金额，别走大额。</div>
+      <div class="err" id="bscErrorBox"></div>
+
+      <div class="divider"></div>
+      <div class="step">BSC 03 — EXECUTE</div>
+      <button class="btn btn-primary" id="btnBuyFor" style="margin-top:12px">一键 buyFor 替 A 买入 →</button>
+      <div class="progress" id="bscProgress"><i id="bscProgressBar"></i></div>
+
+      <div class="result" id="bscResultBox">
+        <b>✅ buyFor 已上链 — 去 GMGN 验证 A 的买入记录</b>
+        <div class="kv"><span>交易哈希</span><span class="mono" id="bscTxHash" style="max-width:62%;text-align:right"></span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="chip" id="btnCopyBscTx">复制哈希</button>
+          <a class="chip" id="linkBscScan" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">BscScan 查看 ↗</a>
+          <a class="chip" id="linkGmgnBsc" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">GMGN 看 A 的动态 ↗</a>
+        </div>
+        <p class="small" style="margin:10px 0 0">在 BscScan 的 Logs 里应能看到 Bought 事件，且 buyer = A 的地址。再去 GMGN 看 A 是否多一笔买入、你的跟单任务是否触发。</p>
+      </div>
+    </div>
+  </section>
+
+  <div style="display:grid;gap:18px">
+    <section class="card">
+      <div class="card-h"><div><div class="step">WHY IT WORKS</div><h2>为什么这条已实证</h2><p>依据就是对话里核查过的那笔样本交易。</p></div></div>
+      <div class="card-b">
+        <ul class="checklist">
+          <li><i>1</i><div><b>函数公开可调用</b><p>源码中 buyFor 只有 external payable nonReentrant，没有 onlyOwner、没有白名单；仅校验 recipient / refundTo 非零地址、msg.value = quoteAmount。</p></div></li>
+          <li><i>2</i><div><b>付钱与记名被拆开</b><p>样本：origin 0x33c7…d627 付 0.3 BNB，Bought 事件 buyer 写的是 recipient 0x4384…712f（SmokΞy），本人没签名、没付钱。</p></div></li>
+          <li><i>3</i><div><b>GMGN 已按 buyer 记账</b><p>样本在 GMGN 里标为 SmokΞy 买入 QI、计入持仓与盈亏，没有另记一笔转入。跟单引擎是否触发，仍需你用自己的跟单号实测一发。</p></div></li>
+        </ul>
+        <div class="divider"></div>
+        <div class="kv"><span>适用</span><b>stoxes.fun 曲线阶段的币</b></div>
+        <div class="kv"><span>不适用</span><b>已毕业 / 普通 BSC 币 / SOL</b></div>
+        <div class="kv"><span>平台</span><b>stoxes.fun · BNB v2 发射台</b></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><div class="step">EXECUTION LOG</div><h2>BSC 执行日志</h2></div><button class="chip" id="btnClearBscLog">清空</button></div>
+      <div class="card-b"><div class="log" id="bscLogBox"><span class="dim">等待操作… 连接 EVM 钱包后开始。</span></div></div>
+    </section>
+
+    <section class="card"><div class="card-b">
+      <b style="font-size:14px">测试顺序（两条路线通用）</b>
+      <ul class="small" style="margin:8px 0 0;padding-left:18px;line-height:1.9">
+        <li>先建好你自己的 GMGN 跟单任务（跟 A、过滤全关），再发测试交易</li>
+        <li>发完等 1–2 分钟，分开看：A 的动态标注 + 跟单任务是否真跟买</li>
+        <li>BSC 常见失败：币已毕业（revert）、Portal 地址填错、钱包不在 BNB Chain、minTokensOut 设太高</li>
+      </ul>
+    </div></section>
+  </div>
+</main>
+</div><!-- /panelBsc -->
+
+<footer>SOL 工具只做一笔标准 Jupiter Swap（receiver = A）；BSC 工具只调用 stoxes.fun Portal 的公开 buyFor。两者都是真实链上交易：你扣款、A 收 Token，不含伪造交易或绕过签名机制的逻辑。GMGN 如何归因，SOL 看实测，BSC 已有样本实证。</footer>
+
+<script>
+(function(){
+  if(typeof solanaWeb3==='undefined'){
+    var eb=document.getElementById('errorBox'); if(eb){ eb.textContent='Solana Web3 库加载失败，请检查网络后刷新页面重试。'; eb.classList.add('show'); }
+    var lb=document.getElementById('logBox'); if(lb){ lb.textContent='库加载失败：无法初始化 Solana 连接，请刷新重试。'; }
+    return;
+  }
+  var SOL_MINT = 'So11111111111111111111111111111111111111112';
+  var TOKEN_PROGRAM = new solanaWeb3.PublicKey('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA');
+  var TOKEN_2022_PROGRAM = new solanaWeb3.PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
+  var ATA_PROGRAM = new solanaWeb3.PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
+  var SYSTEM_PROGRAM = solanaWeb3.SystemProgram.programId;
+  var connection = new solanaWeb3.Connection('https://api.mainnet-beta.solana.com','confirmed');
+  var provider = null, walletPubkey = null, lastQuote = null, lastQuoteAt = 0, tokenMeta = null, busy = false;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var logBox=$('logBox'), errBox=$('errorBox');
+  function log(msg, cls){
+    var time = new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    if(logBox.querySelector('.dim') && logBox.children.length===1 && logBox.textContent.indexOf('等待操作')!==-1) logBox.innerHTML='';
+    var line=document.createElement('div'); if(cls) line.className=cls; line.textContent='['+time+'] '+msg; logBox.appendChild(line); logBox.scrollTop=logBox.scrollHeight;
+  }
+  function showError(msg){ errBox.textContent=msg; errBox.classList.add('show'); log('错误：'+msg); }
+  function clearError(){ errBox.classList.remove('show'); errBox.textContent=''; }
+  function setProgress(pct, show){ var w=$('progress'); if(show) w.classList.add('show'); else w.classList.remove('show'); $('progressBar').style.width=pct+'%'; }
+  function short(pk){ return pk.slice(0,4)+'…'+pk.slice(-4); }
+  function isValidPk(s){ try{ new solanaWeb3.PublicKey(s.trim()); return true; }catch(e){ return false; } }
+  var walletName = '';
+  function getOkxSolana(){
+    try{
+      if(window.okxwallet && window.okxwallet.solana) return window.okxwallet.solana;
+      if(window.okxwallet && typeof window.okxwallet.connect==='function') return window.okxwallet;
+    }catch(e){}
+    return null;
+  }
+  function getProviderByType(type){
+    if(type==='okx') return getOkxSolana();
+    if(type==='phantom'){
+      if(window.phantom && window.phantom.solana) return window.phantom.solana;
+      if(window.solana && window.solana.isPhantom) return window.solana;
+      return null;
+    }
+    if(type==='solflare'){
+      if(window.solflare) return window.solflare;
+      return null;
+    }
+    return getProvider();
+  }
+  function getProvider(){
+    if(window.phantom && window.phantom.solana && window.phantom.solana.isPhantom) return window.phantom.solana;
+    if(window.solana && window.solana.isPhantom) return window.solana;
+    var okx=getOkxSolana(); if(okx) return okx;
+    if(window.solflare) return window.solflare;
+    if(window.solana) return window.solana;
+    return null;
+  }
+  function detectWalletName(p){
+    if(!p) return 'Solana 钱包';
+    try{ if(window.okxwallet && (window.okxwallet.solana===p || window.okxwallet===p)) return 'OKX 钱包'; }catch(e){}
+    if(p.isPhantom) return 'Phantom';
+    if(p.isSolflare) return 'Solflare';
+    if(p.isOkxWallet) return 'OKX 钱包';
+    return walletName || 'Solana 钱包';
+  }
+  async function refreshBalance(){
+    if(!walletPubkey) return;
+    try{ var bal=await connection.getBalance(walletPubkey); $('walletBal').textContent='余额：'+(bal/1e9).toFixed(4)+' SOL'; }catch(e){}
+  }
+  async function connectWallet(type){
+    clearError();
+    var label = type==='okx' ? 'OKX 钱包' : type==='solflare' ? 'Solflare' : type==='phantom' ? 'Phantom' : '';
+    provider = type ? getProviderByType(type) : getProvider();
+    if(!provider){
+      if(type==='okx'){ showError('未检测到 OKX 钱包（Solana）。请安装 OKX 钱包扩展或在 OKX App 内置浏览器打开本页，解锁并切到 Solana 网络后，再点「OKX 钱包」重试。'); }
+      else if(type==='phantom'){ showError('未检测到 Phantom。请安装 Phantom，并在浏览器中解锁后重试。'); }
+      else if(type==='solflare'){ showError('未检测到 Solflare。请安装 Solflare，并在浏览器中解锁后重试。'); }
+      else { showError('未检测到 Solana 钱包。请安装 Phantom、Solflare 或 OKX 钱包，并在浏览器中解锁后重试。'); }
+      return;
+    }
+    walletName = label || detectWalletName(provider);
+    try{
+      var resp=await provider.connect();
+      var pk = (resp && resp.publicKey) || provider.publicKey;
+      if(!pk) throw new Error('钱包未返回地址，请在钱包里确认连接');
+      if(typeof pk==='string'){ walletPubkey=new solanaWeb3.PublicKey(pk); }
+      else if(pk.toString){ walletPubkey=new solanaWeb3.PublicKey(pk.toString()); }
+      else { walletPubkey=pk; }
+      $('walletAddr').textContent=walletPubkey.toString();
+      $('walletStatus').textContent='已连接 · '+walletName+' · '+short(walletPubkey.toString());
+      $('btnDisconnect').disabled=false;
+      log(walletName+' 已连接：'+walletPubkey.toString(),'ok'); refreshBalance();
+      if(provider.on){ try{ provider.on('disconnect', disconnectWallet); }catch(e){} }
+    }catch(e){ showError('连接被拒绝：'+(e.message||e)); }
+  }
+  function disconnectWallet(){
+    walletPubkey=null; provider=null; walletName='';
+    $('walletAddr').textContent='尚未连接钱包'; $('walletBal').textContent='连接后显示 SOL 余额'; $('walletStatus').textContent='未连接'; $('btnDisconnect').disabled=true;
+    log('钱包已断开');
+  }
+  // Compatible sign helper: Phantom / Solflare / OKX all expose signTransaction; fall back to signAndSend for swap path handled by caller via signTransaction
+  async function signTx(tx){
+    if(!provider) throw new Error('请先连接钱包');
+    if(typeof provider.signTransaction==='function') return provider.signTransaction(tx);
+    throw new Error((walletName||'当前钱包')+' 不支持 signTransaction，请换最新版 Phantom / OKX 钱包 / Solflare');
+  }
+
+  function getATA(owner, mint, tokenProgramId){
+    var seeds=[owner.toBuffer(), tokenProgramId.toBuffer(), mint.toBuffer()];
+    return solanaWeb3.PublicKey.findProgramAddressSync(seeds, ATA_PROGRAM)[0];
+  }
+  async function detectTokenProgram(mintPk){
+    try{ var info=await connection.getAccountInfo(mintPk); if(info && info.owner.equals(TOKEN_2022_PROGRAM)) return TOKEN_2022_PROGRAM; }catch(e){}
+    return TOKEN_PROGRAM;
+  }
+  async function fetchTokenMeta(mint){
+    tokenMeta=null; $('tokenInfo').textContent='正在识别代币…';
+    try{
+      var r=await fetch('https://tokens.jup.ag/token/'+mint);
+      if(r.ok){ var j=await r.json(); tokenMeta=j; $('tokenInfo').textContent='已识别：'+(j.name||'')+' ('+(j.symbol||'')+') · 小数位 '+(j.decimals!=null?j.decimals:'—'); return j; }
+    }catch(e){}
+    $('tokenInfo').textContent='未能从 Jupiter 代币列表识别，仍可报价（以链上为准）。'; return null;
+  }
+  var mintTimer=null;
+  $('inputMint').addEventListener('input', function(){ lastQuote=null; $('quoteBox').classList.remove('show'); clearTimeout(mintTimer); var v=$('inputMint').value.trim(); if(isValidPk(v)){ mintTimer=setTimeout(function(){ fetchTokenMeta(v); },500); } });
+  $('inputA').addEventListener('input', function(){ lastQuote=null; });
+  $('inputAmount').addEventListener('input', function(){ lastQuote=null; document.querySelectorAll('#amountChips .chip').forEach(function(c){ c.classList.remove('active'); }); });
+  document.querySelectorAll('#amountChips .chip').forEach(function(chip){ chip.addEventListener('click', function(){ document.querySelectorAll('#amountChips .chip').forEach(function(c){c.classList.remove('active')}); chip.classList.add('active'); $('inputAmount').value=chip.getAttribute('data-amt'); lastQuote=null; }); });
+
+  function validateInputs(){
+    var a=$('inputA').value.trim(), mint=$('inputMint').value.trim(), amt=parseFloat($('inputAmount').value);
+    if(!isValidPk(a)) throw new Error('A 的钱包地址不合法，请检查后重新粘贴。');
+    if(!isValidPk(mint)) throw new Error('Token Mint 地址不合法，请检查后重新粘贴。');
+    if(mint===SOL_MINT) throw new Error('目标 Token 不能是 SOL 本身，请填要买入的 Token Mint。');
+    if(!amt || isNaN(amt) || amt<0.01) throw new Error('买入金额至少 0.01 SOL。');
+    if(walletPubkey && a===walletPubkey.toString()) throw new Error('A 的地址不能是你自己的钱包 — receiver 必须与付款钱包不同，否则测的就不是直达场景。');
+    return {a:a, mint:mint, amt:amt};
+  }
+  async function getQuote(){
+    var v=validateInputs();
+    var lamports=Math.floor(v.amt*1e9);
+    var slip=parseInt($('inputSlippage').value,10);
+    var url='https://lite-api.jup.ag/swap/v1/quote?inputMint='+SOL_MINT+'&outputMint='+v.mint+'&amount='+lamports+'&slippageBps='+slip+'&onlyDirectRoutes=false&asLegacyTransaction=false';
+    log('请求 Jupiter 报价：'+v.amt+' SOL → '+short(v.mint)+' …');
+    var r; try{ r=await fetch(url); }catch(e){ throw new Error('无法连接 Jupiter 报价服务（网络请求失败），请检查网络连接后重试；这不是报价过期的问题。'); }
+    if(!r.ok){ var t=await r.text(); throw new Error('Jupiter 报价失败 ('+r.status+')：'+t.slice(0,180)); }
+    var q=await r.json(); lastQuote=q; lastQuoteAt=Date.now();
+    var dec=(tokenMeta && tokenMeta.decimals!=null)?tokenMeta.decimals:6;
+    var outAmt=parseInt(q.outAmount,10)/Math.pow(10,dec);
+    var minAmt=parseInt(q.otherAmountThreshold,10)/Math.pow(10,dec);
+    var sym=(tokenMeta&&tokenMeta.symbol)?tokenMeta.symbol:'Token';
+    $('qOut').textContent=outAmt.toLocaleString(undefined,{maximumFractionDigits:4})+' '+sym;
+    $('qImpact').textContent=(parseFloat(q.priceImpactPct||0)*100).toFixed(2)+'%';
+    $('qRoute').textContent=(q.routePlan||[]).map(function(x){return x.swapInfo.label;}).join(' → ')||'—';
+    $('qMin').textContent=minAmt.toLocaleString(undefined,{maximumFractionDigits:4})+' '+sym;
+    $('quoteTime').textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    $('quoteBox').classList.add('show');
+    log('报价成功：预计 A 收到 '+$('qOut').textContent+'，价格影响 '+$('qImpact').textContent,'ok');
+    return q;
+  }
+  function createATAInstruction(payer, ata, owner, mint, tokenProgramId){
+    var keys=[
+      {pubkey:payer,isSigner:true,isWritable:true},
+      {pubkey:ata,isSigner:false,isWritable:true},
+      {pubkey:owner,isSigner:false,isWritable:false},
+      {pubkey:mint,isSigner:false,isWritable:false},
+      {pubkey:SYSTEM_PROGRAM,isSigner:false,isWritable:false},
+      {pubkey:tokenProgramId,isSigner:false,isWritable:false}
+    ];
+    return new solanaWeb3.TransactionInstruction({keys:keys, programId:ATA_PROGRAM, data:new Uint8Array(0)});
+  }
+  async function ensureATA(ownerPk, mintPk, tokenProgramId){
+    var ata=getATA(ownerPk, mintPk, tokenProgramId);
+    var info=await connection.getAccountInfo(ata);
+    if(info){ log('A 的 Token 账户已存在：'+ata.toString()); return ata; }
+    log('A 的 Token 账户不存在，先创建 ATA（你付租金）…');
+    var tx=new solanaWeb3.Transaction(); tx.add(createATAInstruction(walletPubkey, ata, ownerPk, mintPk, tokenProgramId));
+    var bh=await connection.getLatestBlockhash('confirmed'); tx.recentBlockhash=bh.blockhash; tx.feePayer=walletPubkey;
+    var signed=await signTx(tx);
+    var sig=await connection.sendRawTransaction(signed.serialize());
+    await connection.confirmTransaction({signature:sig, blockhash:bh.blockhash, lastValidBlockHeight:bh.lastValidBlockHeight},'confirmed');
+    log('ATA 创建成功：'+sig,'ok'); return ata;
+  }
+  async function executeSwap(){
+    if(busy) return; clearError();
+    if(!walletPubkey || !provider){ showError('请先连接钱包。'); return; }
+    busy=true; $('btnSwap').disabled=true; $('btnQuote').disabled=true; setProgress(15,true);
+    try{
+      var v=validateInputs();
+      if(!lastQuote || Date.now()-lastQuoteAt>25000){ log('报价不存在或已过期，重新获取…'); await getQuote(); }
+      setProgress(35,true);
+      var ownerPk=new solanaWeb3.PublicKey(v.a), mintPk=new solanaWeb3.PublicKey(v.mint);
+      var tokenProgramId=await detectTokenProgram(mintPk);
+      var ata=await ensureATA(ownerPk, mintPk, tokenProgramId);
+      setProgress(50,true);
+      log('请求 Jupiter 构建 Swap 交易（destination = A 的 ATA）…');
+      var body={ quoteResponse:lastQuote, userPublicKey:walletPubkey.toString(), wrapAndUnwrapSol:true, useSharedAccounts:true, destinationTokenAccount:ata.toString(), dynamicComputeUnitLimit:true };
+      if($('inputPriority').value==='auto'){ body.prioritizationFeeLamports='auto'; }
+      var sr; try{ sr=await fetch('https://lite-api.jup.ag/swap/v1/swap',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }catch(e){ throw new Error('无法连接 Jupiter 交易构建服务（网络请求失败），请检查网络连接后重试。'); }
+      if(!sr.ok){ var st=await sr.text(); throw new Error('Jupiter 构建交易失败 ('+sr.status+')：'+st.slice(0,220)); }
+      var sj=await sr.json();
+      if(!sj.swapTransaction) throw new Error('Jupiter 未返回交易数据。');
+      var bytes=Uint8Array.from(atob(sj.swapTransaction),function(c){return c.charCodeAt(0);});
+      var tx=solanaWeb3.VersionedTransaction.deserialize(bytes);
+      log('请在钱包中确认签名…（'+(walletName||'钱包')+'）'); setProgress(65,true);
+      var signedTx=await signTx(tx);
+      var raw=signedTx.serialize();
+      var sig=await connection.sendRawTransaction(raw,{maxRetries:3, skipPreflight:false});
+      log('交易已广播：'+sig); setProgress(82,true);
+      try{ var latest=await connection.getLatestBlockhash('confirmed'); await connection.confirmTransaction({signature:sig, blockhash:latest.blockhash, lastValidBlockHeight:latest.lastValidBlockHeight},'confirmed'); }catch(e){ log('确认等待超时，可在 Solscan 查看最终状态'); }
+      setProgress(100,true); log('Swap 已确认 ✅ 签名：'+sig,'ok');
+      $('rSig').textContent=sig;
+      $('linkSolscan').href='https://solscan.io/tx/'+sig;
+      $('linkGmgn').href='https://gmgn.ai/sol/address/'+v.a;
+      $('resultBox').classList.add('show');
+      $('resultBox').scrollIntoView({behavior:'smooth',block:'center'});
+      refreshBalance();
+    }catch(e){ showError(e.message||String(e)); setProgress(0,false); }
+    finally{ busy=false; $('btnSwap').disabled=false; $('btnQuote').disabled=false; setTimeout(function(){ setProgress(0,false); },1200); }
+  }
+
+  var _bp=$('btnConnectPhantom'); if(_bp) _bp.addEventListener('click', function(){ connectWallet('phantom'); });
+  var _bo=$('btnConnectOkx'); if(_bo) _bo.addEventListener('click', function(){ connectWallet('okx'); });
+  var _bs=$('btnConnectSolflare'); if(_bs) _bs.addEventListener('click', function(){ connectWallet('solflare'); });
+  $('btnDisconnect').addEventListener('click', function(){ if(provider && provider.disconnect){ try{ provider.disconnect(); }catch(e){} } disconnectWallet(); });
+  $('btnQuote').addEventListener('click', async function(){ clearError(); if(busy) return; busy=true; $('btnQuote').disabled=true; try{ await getQuote(); }catch(e){ showError(e.message||String(e)); } finally{ busy=false; $('btnQuote').disabled=false; } });
+  $('btnSwap').addEventListener('click', executeSwap);
+  $('btnCopySig').addEventListener('click', function(){ var s=$('rSig').textContent; if(s && navigator.clipboard) navigator.clipboard.writeText(s).then(function(){ log('交易签名已复制'); }); });
+  $('btnClearLog').addEventListener('click', function(){ logBox.innerHTML='<span class="dim">日志已清空。</span>'; });
+  log('工具已就绪。Jupiter V6 · receiver 直达模式。支持 Phantom / Solflare / OKX 钱包'+(getOkxSolana()?' · 已检测到 OKX Solana 通道':'')+'。');
+})();
+</script>
+<script>
+(function(){
+  var tabSol=document.getElementById('tabSol'), tabBsc=document.getElementById('tabBsc');
+  var panelSol=document.getElementById('panelSol'), panelBsc=document.getElementById('panelBsc');
+  function show(which){
+    var sol = which==='sol';
+    tabSol.classList.toggle('active', sol); tabBsc.classList.toggle('active', !sol);
+    panelSol.classList.toggle('show', sol); panelBsc.classList.toggle('show', !sol);
+    window.scrollTo({top: tabSol.offsetTop-10, behavior:'smooth'});
+  }
+  tabSol.addEventListener('click', function(){ show('sol'); });
+  tabBsc.addEventListener('click', function(){ show('bsc'); });
+})();
+</script>
+<script>
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var logBox=$('bscLogBox'), errBox=$('bscErrorBox');
+  var account=null, busy=false;
+  var ABI=['function buyFor(address token, address recipient, address refundTo, uint256 quoteAmount, uint256 minTokensOut) payable returns (uint256)'];
+  function log(msg, cls){
+    var time=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    if(logBox.querySelector('.dim') && logBox.textContent.indexOf('等待操作')!==-1) logBox.innerHTML='';
+    var line=document.createElement('div'); if(cls) line.className=cls; line.textContent='['+time+'] '+msg; logBox.appendChild(line); logBox.scrollTop=logBox.scrollHeight;
+  }
+  function showError(msg){ errBox.textContent=msg; errBox.classList.add('show'); log('错误：'+msg); }
+  function clearError(){ errBox.classList.remove('show'); errBox.textContent=''; }
+  function setProgress(pct, show){ var w=$('bscProgress'); if(show) w.classList.add('show'); else w.classList.remove('show'); $('bscProgressBar').style.width=pct+'%'; }
+  function short(a){ return a.slice(0,6)+'…'+a.slice(-4); }
+  function isAddr(s){ return /^0x[0-9a-fA-F]{40}$/.test((s||'').trim()); }
+  function getEth(){
+    if(window.ethereum) return window.ethereum;
+    if(window.okxwallet && typeof window.okxwallet.request==='function') return window.okxwallet;
+    return null;
+  }
+
+  async function ensureBscChain(){
+    var eth=getEth(); if(!eth) throw new Error('未检测到 EVM 钱包。请安装 MetaMask / OKX 钱包 / Rabby 并解锁后重试。');
+    var chainId=await eth.request({method:'eth_chainId'});
+    if(chainId!=='0x38'){
+      log('当前不在 BNB Chain，请求切换…');
+      try{ await eth.request({method:'wallet_switchEthereumChain', params:[{chainId:'0x38'}]}); }
+      catch(e){
+        if(e && e.code===4902){
+          await eth.request({method:'wallet_addEthereumChain', params:[{chainId:'0x38', chainName:'BNB Smart Chain', nativeCurrency:{name:'BNB',symbol:'BNB',decimals:18}, rpcUrls:['https://bsc-dataseed.binance.org'], blockExplorerUrls:['https://bscscan.com']}]});
+        } else { throw new Error('切换到 BNB Chain 被拒绝，请在钱包里手动切换后重试。'); }
+      }
+    }
+  }
+  async function refreshBscBalance(){
+    if(!account || typeof ethers==='undefined') return;
+    try{
+      var provider=new ethers.BrowserProvider(getEth());
+      var bal=await provider.getBalance(account);
+      $('bscWalletBal').textContent='余额：'+parseFloat(ethers.formatEther(bal)).toFixed(4)+' BNB';
+    }catch(e){}
+  }
+  async function connectBsc(){
+    clearError();
+    if(typeof ethers==='undefined'){ showError('ethers 库加载失败，请检查网络后刷新页面重试。'); return; }
+    try{
+      await ensureBscChain();
+      var accounts=await getEth().request({method:'eth_requestAccounts'});
+      if(!accounts || !accounts.length) throw new Error('钱包没有返回账户。');
+      account=accounts[0];
+      $('bscWalletAddr').textContent=account;
+      $('bscWalletStatus').textContent='已连接 · '+short(account);
+      $('btnBscDisconnect').disabled=false; $('btnBscConnect').textContent='已连接';
+      log('EVM 钱包已连接：'+account,'ok'); refreshBscBalance();
+    }catch(e){ showError(e.message||String(e)); }
+  }
+  function disconnectBsc(){ account=null; $('bscWalletAddr').textContent='尚未连接钱包'; $('bscWalletBal').textContent='连接后显示 BNB 余额'; $('bscWalletStatus').textContent='未连接'; $('btnBscDisconnect').disabled=true; $('btnBscConnect').textContent='连接钱包'; log('钱包已断开（本地状态，钱包内可彻底断开连接）'); }
+
+  document.querySelectorAll('#bscAmountChips .chip').forEach(function(chip){ chip.addEventListener('click', function(){ document.querySelectorAll('#bscAmountChips .chip').forEach(function(c){c.classList.remove('active')}); chip.classList.add('active'); $('bscAmount').value=chip.getAttribute('data-amt'); }); });
+  $('bscAmount').addEventListener('input', function(){ document.querySelectorAll('#bscAmountChips .chip').forEach(function(c){ c.classList.remove('active'); }); });
+
+  async function executeBuyFor(){
+    if(busy) return; clearError();
+    if(typeof ethers==='undefined'){ showError('ethers 库加载失败，请刷新页面重试。'); return; }
+    if(!account){ showError('请先连接 EVM 钱包。'); return; }
+    var portal=$('bscPortal').value.trim(), token=$('bscToken').value.trim(), recipient=$('bscRecipient').value.trim();
+    var refund=$('bscRefund').value.trim() || account;
+    var amt=parseFloat($('bscAmount').value);
+    var minOutStr=$('bscMinOut').value.trim()||'0';
+    if(!isAddr(portal)){ showError('Portal 合约地址不合法：请从样本交易的 BscScan 页面复制完整 To 地址（0x 开头 42 位）。'); return; }
+    if(!isAddr(token)){ showError('目标 Token 地址不合法（0x 开头 42 位）。'); return; }
+    if(!isAddr(recipient)){ showError('A 的钱包地址不合法（0x 开头 42 位）。'); return; }
+    if(!isAddr(refund)){ showError('退款地址 refundTo 不合法。'); return; }
+    if(recipient.toLowerCase()===account.toLowerCase()){ showError('A 的地址不能是你自己的钱包 — recipient 必须与付款钱包不同。'); return; }
+    if(!amt || isNaN(amt) || amt<0.01){ showError('买入金额至少 0.01 BNB。'); return; }
+    if(!/^\d+$/.test(minOutStr)){ showError('minTokensOut 必须是原始单位的非负整数（只含数字）。'); return; }
+    busy=true; $('btnBuyFor').disabled=true; setProgress(20,true);
+    try{
+      await ensureBscChain();
+      var provider=new ethers.BrowserProvider(getEth());
+      var signer=await provider.getSigner();
+      var from=await signer.getAddress();
+      if(from.toLowerCase()!==account.toLowerCase()){ account=from; }
+      var quoteAmount=ethers.parseEther(String(amt));
+      var contract=new ethers.Contract(portal, ABI, signer);
+      log('调用 buyFor：token '+short(token)+' → recipient(A) '+short(recipient)+'，'+amt+' BNB…');
+      setProgress(45,true);
+      var tx=await contract.buyFor(token, recipient, refund, quoteAmount, BigInt(minOutStr), {value: quoteAmount});
+      log('交易已广播：'+tx.hash); setProgress(75,true);
+      var receipt=await tx.wait();
+      setProgress(100,true);
+      log('buyFor 已确认 ✅ 区块 '+receipt.blockNumber,'ok');
+      $('bscTxHash').textContent=tx.hash;
+      $('linkBscScan').href='https://bscscan.com/tx/'+tx.hash;
+      $('linkGmgnBsc').href='https://gmgn.ai/bsc/address/'+recipient;
+      $('bscResultBox').classList.add('show');
+      $('bscResultBox').scrollIntoView({behavior:'smooth',block:'center'});
+      refreshBscBalance();
+    }catch(e){
+      var m=(e && (e.shortMessage||e.message))||String(e);
+      if(/revert/i.test(m)) m=m+'（常见原因：币已毕业、Portal 地址不对、或 minTokensOut 设太高）';
+      showError(m); setProgress(0,false);
+    }finally{ busy=false; $('btnBuyFor').disabled=false; setTimeout(function(){ setProgress(0,false); },1200); }
+  }
+
+  $('btnBscConnect').addEventListener('click', connectBsc);
+  $('btnBscDisconnect').addEventListener('click', disconnectBsc);
+  $('btnBuyFor').addEventListener('click', executeBuyFor);
+  $('btnCopyBscTx').addEventListener('click', function(){ var s=$('bscTxHash').textContent; if(s && navigator.clipboard) navigator.clipboard.writeText(s).then(function(){ log('交易哈希已复制'); }); });
+  $('btnClearBscLog').addEventListener('click', function(){ logBox.innerHTML='<span class="dim">日志已清空。</span>'; });
+  log('BSC 工具已就绪。stoxes.fun Portal · buyFor 模式。');
+})();
+</script>
+</body>
+</html>
