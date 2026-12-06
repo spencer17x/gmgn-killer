@@ -188,6 +188,10 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
         </div>
       </div>
 
+      <label for="inputRpc">Solana RPC 节点</label>
+      <input type="text" id="inputRpc" value="https://solana-rpc.publicnode.com" placeholder="https://solana-rpc.publicnode.com" autocomplete="off" spellcheck="false">
+      <div class="hint">默认使用支持浏览器跨域的 PublicNode 公共节点（官方 api.mainnet-beta.solana.com 会对网页返回 403）。如遇限流，可替换为你自己的 Helius / QuickNode / Alchemy RPC。</div>
+
       <div class="warn" style="margin-top:18px"><strong>⚠ 真金白银提醒：</strong>这笔 Swap 花的是你的真实 SOL，买到的 Token 归 A 所有、进 A 的钱包，你拿不回来。先确认金额和地址再执行。</div>
       <div class="err" id="errorBox"></div>
 
@@ -385,7 +389,35 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
   var TOKEN_2022_PROGRAM = new solanaWeb3.PublicKey('TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb');
   var ATA_PROGRAM = new solanaWeb3.PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
   var SYSTEM_PROGRAM = solanaWeb3.SystemProgram.programId;
-  var connection = new solanaWeb3.Connection('https://api.mainnet-beta.solana.com','confirmed');
+  var DEFAULT_RPC = 'https://solana-rpc.publicnode.com';
+  var rpcInput = document.getElementById('inputRpc');
+  var currentRpcUrl = (rpcInput && rpcInput.value.trim()) || DEFAULT_RPC;
+  var connection = new solanaWeb3.Connection(currentRpcUrl,'confirmed');
+  function getConnection(){
+    var url = (rpcInput && rpcInput.value.trim()) || DEFAULT_RPC;
+    if(url !== currentRpcUrl){
+      currentRpcUrl = url;
+      connection = new solanaWeb3.Connection(currentRpcUrl,'confirmed');
+    }
+    return connection;
+  }
+  async function waitForConfirm(sig, timeoutMs){
+    var deadline = Date.now() + (timeoutMs || 45000);
+    while(Date.now() < deadline){
+      try{
+        var st = await getConnection().getSignatureStatuses([sig]);
+        var val = st && st.value && st.value[0];
+        if(val){
+          if(val.err) throw new Error('链上交易失败：'+JSON.stringify(val.err));
+          if(val.confirmationStatus === 'confirmed' || val.confirmationStatus === 'finalized') return true;
+        }
+      }catch(e){
+        if(e && e.message && e.message.indexOf('链上交易失败')===0) throw e;
+      }
+      await new Promise(function(r){ setTimeout(r, 1500); });
+    }
+    throw new Error('确认等待超时');
+  }
   var provider = null, walletPubkey = null, lastQuote = null, lastQuoteAt = 0, tokenMeta = null, busy = false;
 
   var $ = function(id){ return document.getElementById(id); };
@@ -439,7 +471,7 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
   }
   async function refreshBalance(){
     if(!walletPubkey) return;
-    try{ var bal=await connection.getBalance(walletPubkey); $('walletBal').textContent='余额：'+(bal/1e9).toFixed(4)+' SOL'; }catch(e){}
+    try{ var bal=await getConnection().getBalance(walletPubkey); $('walletBal').textContent='余额：'+(bal/1e9).toFixed(4)+' SOL'; }catch(e){}
   }
   async function connectWallet(type){
     clearError();
@@ -484,7 +516,8 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
     return solanaWeb3.PublicKey.findProgramAddressSync(seeds, ATA_PROGRAM)[0];
   }
   async function detectTokenProgram(mintPk){
-    try{ var info=await connection.getAccountInfo(mintPk); if(info && info.owner.equals(TOKEN_2022_PROGRAM)) return TOKEN_2022_PROGRAM; }catch(e){}
+    var info=await getConnection().getAccountInfo(mintPk);
+    if(info && info.owner.equals(TOKEN_2022_PROGRAM)) return TOKEN_2022_PROGRAM;
     return TOKEN_PROGRAM;
   }
   async function fetchTokenMeta(mint){
@@ -544,15 +577,16 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
     return new solanaWeb3.TransactionInstruction({keys:keys, programId:ATA_PROGRAM, data:new Uint8Array(0)});
   }
   async function ensureATA(ownerPk, mintPk, tokenProgramId){
+    var conn=getConnection();
     var ata=getATA(ownerPk, mintPk, tokenProgramId);
-    var info=await connection.getAccountInfo(ata);
+    var info=await conn.getAccountInfo(ata);
     if(info){ log('A 的 Token 账户已存在：'+ata.toString()); return ata; }
     log('A 的 Token 账户不存在，先创建 ATA（你付租金）…');
     var tx=new solanaWeb3.Transaction(); tx.add(createATAInstruction(walletPubkey, ata, ownerPk, mintPk, tokenProgramId));
-    var bh=await connection.getLatestBlockhash('confirmed'); tx.recentBlockhash=bh.blockhash; tx.feePayer=walletPubkey;
+    var bh=await conn.getLatestBlockhash('confirmed'); tx.recentBlockhash=bh.blockhash; tx.feePayer=walletPubkey;
     var signed=await signTx(tx);
-    var sig=await connection.sendRawTransaction(signed.serialize());
-    await connection.confirmTransaction({signature:sig, blockhash:bh.blockhash, lastValidBlockHeight:bh.lastValidBlockHeight},'confirmed');
+    var sig=await conn.sendRawTransaction(signed.serialize());
+    await waitForConfirm(sig, 45000);
     log('ATA 创建成功：'+sig,'ok'); return ata;
   }
   async function executeSwap(){
@@ -579,9 +613,9 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
       log('请在钱包中确认签名…（'+(walletName||'钱包')+'）'); setProgress(65,true);
       var signedTx=await signTx(tx);
       var raw=signedTx.serialize();
-      var sig=await connection.sendRawTransaction(raw,{maxRetries:3, skipPreflight:false});
+      var sig=await getConnection().sendRawTransaction(raw,{maxRetries:3, skipPreflight:false});
       log('交易已广播：'+sig); setProgress(82,true);
-      try{ var latest=await connection.getLatestBlockhash('confirmed'); await connection.confirmTransaction({signature:sig, blockhash:latest.blockhash, lastValidBlockHeight:latest.lastValidBlockHeight},'confirmed'); }catch(e){ log('确认等待超时，可在 Solscan 查看最终状态'); }
+      try{ await waitForConfirm(sig, 45000); }catch(e){ log('确认等待超时，可在 Solscan 查看最终状态'); }
       setProgress(100,true); log('Swap 已确认 ✅ 签名：'+sig,'ok');
       $('rSig').textContent=sig;
       $('linkSolscan').href='https://solscan.io/tx/'+sig;
@@ -599,6 +633,7 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
   $('btnDisconnect').addEventListener('click', function(){ if(provider && provider.disconnect){ try{ provider.disconnect(); }catch(e){} } disconnectWallet(); });
   $('btnQuote').addEventListener('click', async function(){ clearError(); if(busy) return; busy=true; $('btnQuote').disabled=true; try{ await getQuote(); }catch(e){ showError(e.message||String(e)); } finally{ busy=false; $('btnQuote').disabled=false; } });
   $('btnSwap').addEventListener('click', executeSwap);
+  if(rpcInput) rpcInput.addEventListener('change', function(){ getConnection(); refreshBalance(); log('已切换 Solana RPC：'+currentRpcUrl); });
   $('btnCopySig').addEventListener('click', function(){ var s=$('rSig').textContent; if(s && navigator.clipboard) navigator.clipboard.writeText(s).then(function(){ log('交易签名已复制'); }); });
   $('btnClearLog').addEventListener('click', function(){ logBox.innerHTML='<span class="dim">日志已清空。</span>'; });
   log('工具已就绪。Jupiter V6 · receiver 直达模式。支持 Phantom / Solflare / OKX 钱包'+(getOkxSolana()?' · 已检测到 OKX Solana 通道':'')+'。');
