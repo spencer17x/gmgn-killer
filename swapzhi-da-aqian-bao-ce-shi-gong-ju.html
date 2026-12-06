@@ -106,29 +106,36 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
 .compare th{font-size:12px;color:var(--muted)}
 @media(max-width:700px){.compare table,.compare thead,.compare tbody,.compare tr,.compare th,.compare td{display:block;width:100%}.compare thead{display:none}.compare td{border:0;padding:5px 0}.compare tr{border-bottom:1px solid var(--line);padding:8px 0}}
 .bsc-accent{color:#96690a} @media(prefers-color-scheme:dark){.bsc-accent{color:#f0b90b}}
+.pangea-row{display:grid;grid-template-columns:1fr 125px auto;gap:8px;align-items:center;margin-top:8px}
+@media(max-width:560px){.pangea-row{grid-template-columns:1fr 100px auto}}
+.pangea-del{min-height:40px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--muted);cursor:pointer;font-weight:700}
+.pangea-del:hover{color:var(--danger);border-color:#f3b38a}
+details.adv{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--surface2)}
+details.adv summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--muted)}
 </style>
 </head>
 <body>
-<div class="topbar"><div class="badge"><span class="dot"></span> 一页双链 · 替买测试工具</div><div class="net">SOLANA · JUPITER V6 &nbsp;|&nbsp; BSC · STOXES.FUN</div></div>
+<div class="topbar"><div class="badge"><span class="dot"></span> 一页三路线 · 替买测试工具</div><div class="net">SOL · JUPITER &nbsp;|&nbsp; BSC · STOXES &nbsp;|&nbsp; BSC · PANGEA V4</div></div>
 
 <header class="hero">
-  <div class="step">ONE PAGE — TWO ROUTES</div>
+  <div class="step">ONE PAGE — THREE ROUTES</div>
   <h1>你出钱，<br>让 A <span>被记为买家</span></h1>
-  <p class="lead">同一个目标，两个工具都在这一页里，点上方标签切换。A <strong>不需要配合、不需要签名、不需要在线</strong>。<strong>SOL 路线</strong>用 Jupiter 把 receiver 设为 A，归因待实测；<strong>BSC 路线</strong>用 stoxes.fun 的公开函数 <strong>buyFor</strong>，合约事件里明文写 <strong>buyer = A</strong>，GMGN 已有实证记为 A 买入（样本交易见 BSC 页）。</p>
+  <p class="lead">三条路线都在这一页里，点上方标签切换。A <strong>不需要配合、不需要签名、不需要在线</strong>。<strong>① SOL</strong> 用 Jupiter 把 receiver 设为 A；<strong>② BSC stoxes</strong> 调公开函数 <strong>buyFor</strong> 单笔替买；<strong>③ BSC Pangea V4</strong> 一笔交易原子完成<strong>发新币 + 建 Uniswap V4 池 + 打包替多个地址买入</strong>（交易 4 同款）。</p>
 </header>
 
 <div class="tabs" role="tablist">
   <button class="tab active" id="tabSol" role="tab"><span class="tag">SOLANA · 待实测</span><b>① SOL — Jupiter 直达 A</b><span>你出 SOL，Token 直接进 A 的 ATA。测 GMGN 按收货方还是签名方归因。</span></button>
   <button class="tab" id="tabBsc" role="tab"><span class="tag">BSC · 已有实证</span><b>② BSC — stoxes.fun buyFor</b><span>你出 BNB，合约把 buyer 写成 A。仅限该平台曲线阶段、未毕业的币。</span></button>
+  <button class="tab" id="tabPangea" role="tab"><span class="tag">BSC · 交易 4 同款</span><b>③ BSC — Pangea V4 发币打包替买</b><span>一笔交易发新币 + 建 UniV4 池 + 打包分给多个目标地址，GMGN 已实证认买入。</span></button>
 </div>
 
 <div class="compare"><div class="compare-inner">
-  <b style="font-size:15px">两条路线，先看清区别再选</b>
-  <table><thead><tr><th style="width:18%"></th><th>SOL · Jupiter</th><th>BSC · stoxes.fun buyFor</th></tr></thead><tbody>
-  <tr><td><b>记名依据</b></td><td>没有字段替 A 说话，只能指望 GMGN 按收币方 / 余额变化归因</td><td><code class="mono">Bought</code> 事件明文 <code class="mono">buyer = recipient</code>，GMGN 按此记名</td></tr>
-  <tr><td><b>状态</b></td><td>未实证 — 那发 0.5 SOL 测试就是裁判</td><td>已实证显示买入并计入盈亏；跟单引擎是否触发还差一发实测</td></tr>
-  <tr><td><b>适用范围</b></td><td>任意 Solana Token</td><td>仅 stoxes.fun 平台、曲线阶段的币；毕业上 PancakeSwap 后 buyFor 会 revert</td></tr>
-  <tr><td><b>你要装的钱包</b></td><td>Phantom / Solflare / OKX 钱包</td><td>MetaMask / OKX 钱包 / Rabby 等 EVM 钱包，切到 BNB Chain</td></tr>
+  <b style="font-size:15px">三条路线，先看清区别再选</b>
+  <table><thead><tr><th style="width:14%"></th><th>① SOL · Jupiter</th><th>② BSC · stoxes buyFor</th><th>③ BSC · Pangea V4 发币打包</th></tr></thead><tbody>
+  <tr><td><b>记名依据</b></td><td>无 buyer 字段，看 GMGN 是否按收币方归因</td><td><code class="mono">Bought</code> 事件明文 <code class="mono">buyer = recipient</code></td><td>UniV4 池内连续 Swap 并分别转入各 <code class="mono">recipient</code></td></tr>
+  <tr><td><b>状态</b></td><td>待实测</td><td>已实证（交易 1/2，注意 0.01 BNB 可能触发粉尘过滤）</td><td>已实证（交易 4：1 BNB 分给 4 个地址，GMGN 认买入）</td></tr>
+  <tr><td><b>适用范围</b></td><td>任意 Solana Token</td><td>仅 stoxes.fun 未毕业的曲线阶段币</td><td>直接发一个新币（地址尾号 <code class="mono">6ea</code>）并同步打包替买</td></tr>
+  <tr><td><b>钱包</b></td><td>Phantom / Solflare / OKX</td><td>MetaMask / OKX / Rabby（BNB Chain）</td><td>MetaMask / OKX / Rabby（BNB Chain）</td></tr>
   </tbody></table>
 </div></div>
 
@@ -374,6 +381,132 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
   </div>
 </main>
 </div><!-- /panelBsc -->
+
+<div id="panelPangea" class="panel">
+<div class="flow"><div class="flow-inner">
+  <div class="flow-box"><b>① 你 — Creator &amp; Payer</b><span>签名 · 浏览器本地算 6ea 盐 · 付总 BNB</span></div><div class="arrow">→</div>
+  <div class="flow-box"><b>② Pangea LaunchCoreV4 · open</b><span>部署新币 + 建 UniV4 池 + 连续 Swap</span></div><div class="arrow">→</div>
+  <div class="flow-box"><b>③ 多个 A 钱包 — Recipients</b><span>每人收到对应份额 · 本人零操作</span></div>
+</div></div>
+
+<main class="layout">
+  <section class="card">
+    <div class="card-h"><div><div class="step">PANGEA 01 — CONNECT</div><h2>连接你的 EVM 钱包</h2><p>用你出 BNB 的钱包签名（MetaMask / OKX 钱包 / Rabby），自动切到 BNB Chain（56）。</p></div><span class="pill" id="pgWalletStatus">未连接</span></div>
+    <div class="card-b">
+      <div class="walletbox">
+        <div class="avatar" style="background:#5b3cc4">P</div>
+        <div style="flex:1;min-width:0"><div id="pgWalletAddr" class="mono">尚未连接钱包</div><div id="pgWalletBal" class="small">连接后显示 BNB 余额</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+        <button class="btn btn-dark" id="btnPgConnect">连接钱包</button>
+        <button class="btn btn-ghost" id="btnPgDisconnect" disabled>断开</button>
+      </div>
+
+      <div class="divider"></div>
+      <div class="step">PANGEA 02 — LAUNCH &amp; BUNDLE BUYS</div><h2 style="margin:6px 0 0;font-size:18px">发币 + 打包替买参数</h2>
+
+      <label for="pgCore">Pangea LaunchCoreV4 合约地址</label>
+      <input type="text" id="pgCore" value="0xaA61764BD44df5468CaaE856232Ce9B711512449" autocomplete="off" spellcheck="false">
+      <div class="hint">已预填样本交易 4 的 Pangea v4b Core 地址。样本交易：<a href="https://bscscan.com/tx/0x783086a1f63835d1c1722c6f45a9a1ea227face2ef1737f48d24b2fee0b0a469" target="_blank" rel="noopener">0x7830…a469 ↗</a></div>
+
+      <div class="row">
+        <div>
+          <label for="pgName">新代币名称（Name）</label>
+          <input type="text" id="pgName" value="TestLaunch" placeholder="例如：SpaceXCoin" autocomplete="off" spellcheck="false">
+        </div>
+        <div>
+          <label for="pgSymbol">代币符号（Symbol）</label>
+          <input type="text" id="pgSymbol" value="TLAUNCH" placeholder="例如：SPACEX" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+
+      <label for="pgMeta">Metadata URI（可选，可留空）</label>
+      <input type="text" id="pgMeta" placeholder="留空或填 ipfs://..." autocomplete="off" spellcheck="false">
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+        <label style="margin:0">打包替买列表（接收方地址 A + 各自 BNB 金额）</label>
+        <button class="chip" type="button" id="btnPgAddRow">+ 添加地址</button>
+      </div>
+      <div class="hint">所有地址都在同一笔 <span class="mono">open()</span> 交易内完成 Uniswap V4 Swap 并直接收到代币（<span class="mono">payer = 你</span>，无需目标签名）。</div>
+      <div id="pgRows"></div>
+      <div class="kv" style="margin-top:10px;background:var(--surface2);padding:10px 12px;border-radius:10px;border:0">
+        <span>打包总买入金额</span>
+        <b class="mono" id="pgTotalBnb">0.0000 BNB</b>
+      </div>
+
+      <details class="adv">
+        <summary>高级池子参数（默认与样本交易 4 完全一致）</summary>
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label for="pgTickSpacing">tickSpacing</label>
+            <input type="number" id="pgTickSpacing" value="60">
+          </div>
+          <div>
+            <label for="pgStartTick">startTick</label>
+            <input type="number" id="pgStartTick" value="-23040">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="pgPriceE18">quotePerTokenE18</label>
+            <input type="text" id="pgPriceE18" value="10000000000">
+          </div>
+          <div>
+            <label for="pgFeeBps">feeBps / toleranceBps</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <input type="number" id="pgFeeBps" value="250" title="feeBps">
+              <input type="number" id="pgTolBps" value="100" title="toleranceBps">
+            </div>
+          </div>
+        </div>
+        <div class="hint">合约要求新币地址尾号必须为 <span class="mono">6ea</span>；点击执行后会在浏览器本地自动挖矿找满足条件的 <span class="mono">salt</span>（约 1–3 秒），并自动查询链上 <span class="mono">owedDust</span> 补齐到 <span class="mono">msg.value</span>。</div>
+      </details>
+
+      <div class="warn" style="margin-top:18px"><strong>⚠ 真金白银提醒：</strong>这笔交易会真实在 BSC 上部署一个新代币、创建 Uniswap V4 池子，并花费你钱包里的总 BNB（外加少量 Gas）把买到的代币直接发给列表中的所有目标地址。发出去的代币归目标地址所有，无法撤回。</div>
+      <div class="err" id="pgErrorBox"></div>
+
+      <div class="divider"></div>
+      <div class="step">PANGEA 03 — MINE 6EA SALT &amp; EXECUTE</div>
+      <button class="btn btn-primary" id="btnPgLaunch" style="margin-top:12px">一键发币 + 打包替买 →</button>
+      <div class="progress" id="pgProgress"><i id="pgProgressBar"></i></div>
+
+      <div class="result" id="pgResultBox">
+        <b>✅ 发币 + 打包替买已上链</b>
+        <div class="kv"><span>新代币地址（6ea）</span><span class="mono" id="pgOutToken" style="max-width:62%;text-align:right"></span></div>
+        <div class="kv"><span>交易哈希</span><span class="mono" id="pgOutTx" style="max-width:62%;text-align:right"></span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="chip" id="btnCopyPgToken">复制代币地址</button>
+          <a class="chip" id="linkPgBscTx" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">BscScan 交易 ↗</a>
+          <a class="chip" id="linkPgGmgnToken" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">GMGN 看新币 ↗</a>
+        </div>
+        <div id="pgOutRecipients" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <div style="display:grid;gap:18px">
+    <section class="card">
+      <div class="card-h"><div><div class="step">HOW TX #4 WORKS</div><h2>交易 4 原理拆解</h2><p>完全复刻样本交易 0x7830…a469 的链上调用。</p></div></div>
+      <div class="card-b">
+        <ul class="checklist">
+          <li><i>1</i><div><b>本地挖 6ea 尾号盐值</b><p>Pangea V4 要求所有新币的 CREATE2 地址必须以 6ea 结尾。工具直接读取链上 CoinDeployerV4 和 creationCode，本地算出合规 salt（约 1–3 秒）。</p></div></li>
+          <li><i>2</i><div><b>单笔原子发币 + 建池 + 打包买</b><p>调用 LaunchCoreV4.open(...)，在 Uniswap V4 PoolManager 初始化池子后，按 buys 数组循环执行多笔 Swap，直接转入对应 recipient。</p></div></li>
+          <li><i>3</i><div><b>免签名替买</b><p>因为每条 Buy 的 payer 都是你（msg.sender），合约允许 sig 为空、无需任何目标地址配合或签名。</p></div></li>
+        </ul>
+        <div class="divider"></div>
+        <div class="kv"><span>核心合约</span><b class="mono">0xaA61…2449</b></div>
+        <div class="kv"><span>DEX 引擎</span><b>Uniswap V4（BSC）</b></div>
+        <div class="kv"><span>额外费用</span><b>仅 Gas + 极微 dust（~1 wei）</b></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><div class="step">EXECUTION LOG</div><h2>Pangea V4 执行日志</h2></div><button class="chip" id="btnClearPgLog">清空</button></div>
+      <div class="card-b"><div class="log" id="pgLogBox"><span class="dim">等待操作… 连接 EVM 钱包后填写币名和替买地址列表。</span></div></div>
+    </section>
+  </div>
+</main>
+</div><!-- /panelPangea -->
 
 <footer>SOL 工具只做一笔标准 Jupiter Swap（receiver = A）；BSC 工具只调用 stoxes.fun Portal 的公开 buyFor。两者都是真实链上交易：你扣款、A 收 Token，不含伪造交易或绕过签名机制的逻辑。GMGN 如何归因，SOL 看实测，BSC 已有样本实证。</footer>
 
@@ -641,16 +774,20 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
 </script>
 <script>
 (function(){
-  var tabSol=document.getElementById('tabSol'), tabBsc=document.getElementById('tabBsc');
-  var panelSol=document.getElementById('panelSol'), panelBsc=document.getElementById('panelBsc');
+  var tabSol=document.getElementById('tabSol'), tabBsc=document.getElementById('tabBsc'), tabPangea=document.getElementById('tabPangea');
+  var panelSol=document.getElementById('panelSol'), panelBsc=document.getElementById('panelBsc'), panelPangea=document.getElementById('panelPangea');
   function show(which){
-    var sol = which==='sol';
-    tabSol.classList.toggle('active', sol); tabBsc.classList.toggle('active', !sol);
-    panelSol.classList.toggle('show', sol); panelBsc.classList.toggle('show', !sol);
+    tabSol.classList.toggle('active', which==='sol');
+    tabBsc.classList.toggle('active', which==='bsc');
+    if(tabPangea) tabPangea.classList.toggle('active', which==='pangea');
+    panelSol.classList.toggle('show', which==='sol');
+    panelBsc.classList.toggle('show', which==='bsc');
+    if(panelPangea) panelPangea.classList.toggle('show', which==='pangea');
     window.scrollTo({top: tabSol.offsetTop-10, behavior:'smooth'});
   }
   tabSol.addEventListener('click', function(){ show('sol'); });
   tabBsc.addEventListener('click', function(){ show('bsc'); });
+  if(tabPangea) tabPangea.addEventListener('click', function(){ show('pangea'); });
 })();
 </script>
 <script>
@@ -765,6 +902,294 @@ footer{max-width:1120px;margin:0 auto;padding:6px 20px 36px;color:var(--muted);f
   $('btnCopyBscTx').addEventListener('click', function(){ var s=$('bscTxHash').textContent; if(s && navigator.clipboard) navigator.clipboard.writeText(s).then(function(){ log('交易哈希已复制'); }); });
   $('btnClearBscLog').addEventListener('click', function(){ logBox.innerHTML='<span class="dim">日志已清空。</span>'; });
   log('BSC 工具已就绪。stoxes.fun Portal · buyFor 模式。');
+})();
+</script>
+<script>
+(function(){
+  var $=function(id){ return document.getElementById(id); };
+  var logBox=$('pgLogBox'), errBox=$('pgErrorBox'), rowsEl=$('pgRows');
+  var account=null, busy=false, cachedDeployer=null, cachedCode=null;
+  var CORE_ABI=[
+    'function open((bytes32 nameHash,bytes32 symbolHash,bytes32 creatorEvm,bytes32 creatorSvm,uint32 homePcid,uint64 createdAt,bytes32 salt,uint32[] chains,uint16 transportMask,bytes32 rowsHash,uint128 chainTids) pre, string name, string symbol, (address quote,int24 tickSpacing,int24 startTick,uint256 quotePerTokenE18,uint16 toleranceBps,uint16 feeBps,(address payer,address recipient,uint256 quoteAmount,uint256 minOut,uint64 deadline,uint256 nonce,bytes sig)[] buys,address tokenomics,string metadataURI) a) payable returns (bytes32, address)',
+    'function owedDust(uint256 quotePerTokenE18, int24 tickSpacing, int24 startTick) view returns (uint256)',
+    'function coinDeployer() view returns (address)'
+  ];
+  var DEPLOYER_ABI=['function codeRegistry() view returns (address)'];
+  var REGISTRY_ABI=['function creationCodeAt(uint64 ts) view returns (bytes)'];
+  var DEFAULT_CHAINS=[1, 56, 4663, 8453, 99901, 0x536f6c4d];
+  var DEFAULT_ROWS_HASH='0x8f70835716472d17449ca60fa98f5295faea1c1a48e71d6f68c943639ad4df5e';
+  var DEFAULT_CHAIN_TIDS=BigInt('0x000600040006000600060006');
+
+  function log(msg, cls){
+    var time=new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    if(logBox.querySelector('.dim') && logBox.textContent.indexOf('等待操作')!==-1) logBox.innerHTML='';
+    var line=document.createElement('div'); if(cls) line.className=cls; line.textContent='['+time+'] '+msg; logBox.appendChild(line); logBox.scrollTop=logBox.scrollHeight;
+  }
+  function showError(msg){ errBox.textContent=msg; errBox.classList.add('show'); log('错误：'+msg); }
+  function clearError(){ errBox.classList.remove('show'); errBox.textContent=''; }
+  function setProgress(pct, show){ var w=$('pgProgress'); if(show) w.classList.add('show'); else w.classList.remove('show'); $('pgProgressBar').style.width=pct+'%'; }
+  function short(a){ return a.slice(0,6)+'…'+a.slice(-4); }
+  function isAddr(s){ return /^0x[0-9a-fA-F]{40}$/.test((s||'').trim()); }
+  function getEth(){
+    if(window.ethereum) return window.ethereum;
+    if(window.okxwallet && typeof window.okxwallet.request==='function') return window.okxwallet;
+    return null;
+  }
+  async function ensureBscChain(){
+    var eth=getEth(); if(!eth) throw new Error('未检测到 EVM 钱包。请安装 MetaMask / OKX 钱包 / Rabby 并解锁后重试。');
+    var chainId=await eth.request({method:'eth_chainId'});
+    if(chainId!=='0x38'){
+      log('当前不在 BNB Chain，请求切换…');
+      try{ await eth.request({method:'wallet_switchEthereumChain', params:[{chainId:'0x38'}]}); }
+      catch(e){
+        if(e && e.code===4902){
+          await eth.request({method:'wallet_addEthereumChain', params:[{chainId:'0x38', chainName:'BNB Smart Chain', nativeCurrency:{name:'BNB',symbol:'BNB',decimals:18}, rpcUrls:['https://bsc-dataseed.binance.org'], blockExplorerUrls:['https://bscscan.com']}]});
+        } else { throw new Error('切换到 BNB Chain 被拒绝，请在钱包里手动切换后重试。'); }
+      }
+    }
+  }
+  async function refreshPgBalance(){
+    if(!account || typeof ethers==='undefined') return;
+    try{
+      var provider=new ethers.BrowserProvider(getEth());
+      var bal=await provider.getBalance(account);
+      $('pgWalletBal').textContent='余额：'+parseFloat(ethers.formatEther(bal)).toFixed(4)+' BNB';
+    }catch(e){}
+  }
+  async function connectPg(){
+    clearError();
+    if(typeof ethers==='undefined'){ showError('ethers 库加载失败，请刷新重试。'); return; }
+    try{
+      await ensureBscChain();
+      var accounts=await getEth().request({method:'eth_requestAccounts'});
+      if(!accounts || !accounts.length) throw new Error('钱包没有返回账户。');
+      account=accounts[0];
+      $('pgWalletAddr').textContent=account;
+      $('pgWalletStatus').textContent='已连接 · '+short(account);
+      $('btnPgDisconnect').disabled=false; $('btnPgConnect').textContent='已连接';
+      log('EVM 钱包已连接：'+account,'ok'); refreshPgBalance();
+    }catch(e){ showError(e.message||String(e)); }
+  }
+  function disconnectPg(){
+    account=null;
+    $('pgWalletAddr').textContent='尚未连接钱包'; $('pgWalletBal').textContent='连接后显示 BNB 余额';
+    $('pgWalletStatus').textContent='未连接'; $('btnPgDisconnect').disabled=true; $('btnPgConnect').textContent='连接钱包';
+    log('钱包已断开');
+  }
+
+  function updateTotal(){
+    var sum=0;
+    rowsEl.querySelectorAll('.pg-amt').forEach(function(inp){ var v=parseFloat(inp.value); if(!isNaN(v) && v>0) sum+=v; });
+    $('pgTotalBnb').textContent=sum.toFixed(4)+' BNB';
+  }
+  function addRow(addrVal, amtVal){
+    var div=document.createElement('div');
+    div.className='pangea-row';
+    div.innerHTML='<input type="text" class="pg-addr" placeholder="接收方 A 的 0x 地址" autocomplete="off" spellcheck="false" value="'+(addrVal||'')+'">'
+      +'<input type="number" class="pg-amt" placeholder="BNB" min="0.001" step="0.05" value="'+(amtVal||'')+'">'
+      +'<button type="button" class="pangea-del" title="删除">✕</button>';
+    div.querySelector('.pg-amt').addEventListener('input', updateTotal);
+    div.querySelector('.pangea-del').addEventListener('click', function(){
+      if(rowsEl.children.length<=1){ showError('至少需要保留 1 个替买地址。'); return; }
+      div.remove(); updateTotal();
+    });
+    rowsEl.appendChild(div);
+    updateTotal();
+  }
+  addRow('', '0.1');
+  addRow('', '0.2');
+
+  function computeCoinId(pre){
+    var types=['bytes','uint8','bytes32','bytes32','bytes32','bytes32','uint32','uint64','bytes32','uint8'];
+    for(var i=0;i<pre.chains.length;i++) types.push('uint32');
+    types.push('uint16','bytes32');
+    var vals=[ethers.toUtf8Bytes('PANGEA-COIN-V4'), 1, pre.nameHash, pre.symbolHash, pre.creatorEvm, pre.creatorSvm, pre.homePcid, pre.createdAt, pre.salt, pre.chains.length];
+    for(var j=0;j<pre.chains.length;j++) vals.push(pre.chains[j]);
+    vals.push(pre.transportMask, pre.rowsHash);
+    return ethers.keccak256(ethers.solidityPacked(types, vals));
+  }
+
+  // Fast in-place CREATE2 miner for 6ea suffix: pre-allocates creationCode + encoded args and overwrites the 32-byte coinId slot in-place
+  async function mineSaltFor6ea(pre, name, symbol, creator, deployerAddr, creationCodeHex){
+    var coder=ethers.AbiCoder.defaultAbiCoder();
+    var dummyId='0x1111111111111111111111111111111111111111111111111111111111111111';
+    var argsBytes=ethers.getBytes(coder.encode(['string','string','bytes32','address'], [name, symbol, dummyId, creator]));
+    var codeBytes=ethers.getBytes(creationCodeHex);
+    var fullInit=new Uint8Array(codeBytes.length + argsBytes.length);
+    fullInit.set(codeBytes, 0);
+    fullInit.set(argsBytes, codeBytes.length);
+    // In ABI encoding of (string, string, bytes32, address), word[2] (byte offset 64..96 of argsBytes) is coinId!
+    var coinIdOffset=codeBytes.length + 64;
+    var deployerBytes=ethers.getBytes(deployerAddr);
+    var c2Buf=new Uint8Array(1 + 20 + 32 + 32);
+    c2Buf[0]=0xff;
+    c2Buf.set(deployerBytes, 1);
+
+    // Pre-build coinId preimage buffer so we only overwrite salt (32 bytes) in-place!
+    var preTypes=['bytes','uint8','bytes32','bytes32','bytes32','bytes32','uint32','uint64','bytes32','uint8'];
+    for(var i=0;i<pre.chains.length;i++) preTypes.push('uint32');
+    preTypes.push('uint16','bytes32');
+    var preVals=[ethers.toUtf8Bytes('PANGEA-COIN-V4'), 1, pre.nameHash, pre.symbolHash, pre.creatorEvm, pre.creatorSvm, pre.homePcid, pre.createdAt, ethers.ZeroHash, pre.chains.length];
+    for(var j=0;j<pre.chains.length;j++) preVals.push(pre.chains[j]);
+    preVals.push(pre.transportMask, pre.rowsHash);
+    var preBuf=ethers.getBytes(ethers.solidityPacked(preTypes, preVals));
+    // salt offset in preBuf: 14 ("PANGEA-COIN-V4") + 1 + 32*4 + 4 + 8 = 155
+    var saltOffset=155;
+    var rnd=new Uint8Array(16);
+    var tries=0, t0=Date.now();
+
+    while(tries<80000){
+      for(var batch=0; batch<200; batch++){
+        tries++;
+        crypto.getRandomValues(rnd);
+        // write 16-byte random salt into lower 16 bytes of the 32-byte salt slot (matching Pangea style)
+        for(var k=0;k<16;k++){ preBuf[saltOffset+k]=0; preBuf[saltOffset+16+k]=rnd[k]; }
+        var cidBytes=ethers.getBytes(ethers.keccak256(preBuf));
+        fullInit.set(cidBytes, coinIdOffset);
+        var initHashBytes=ethers.getBytes(ethers.keccak256(fullInit));
+        c2Buf.set(cidBytes, 21);
+        c2Buf.set(initHashBytes, 53);
+        var addrHash=ethers.keccak256(c2Buf);
+        if(addrHash.slice(-3).toLowerCase()==='6ea'){
+          var finalSalt=ethers.hexlify(preBuf.slice(saltOffset, saltOffset+32));
+          var finalAddr=ethers.getAddress('0x'+addrHash.slice(-40));
+          return { salt: finalSalt, coinId: ethers.hexlify(cidBytes), tokenAddr: finalAddr, tries: tries, ms: Date.now()-t0 };
+        }
+      }
+      await new Promise(function(r){ setTimeout(r, 0); });
+    }
+    throw new Error('挖取 6ea 尾号盐值超时，请重试。');
+  }
+
+  async function executePangeaLaunch(){
+    if(busy) return; clearError();
+    if(typeof ethers==='undefined'){ showError('ethers 库加载失败，请刷新重试。'); return; }
+    if(!account){ showError('请先连接 EVM 钱包。'); return; }
+
+    var coreAddr=$('pgCore').value.trim();
+    var name=$('pgName').value.trim(), symbol=$('pgSymbol').value.trim(), meta=$('pgMeta').value.trim();
+    if(!isAddr(coreAddr)){ showError('LaunchCoreV4 合约地址不合法。'); return; }
+    if(!name || !symbol){ showError('代币名称（Name）和符号（Symbol）不能为空。'); return; }
+
+    var items=[];
+    rowsEl.querySelectorAll('.pangea-row').forEach(function(row){
+      var a=row.querySelector('.pg-addr').value.trim();
+      var amtStr=row.querySelector('.pg-amt').value.trim();
+      if(a || amtStr) items.push({ addr: a, amtStr: amtStr });
+    });
+    if(!items.length){ showError('请至少填写 1 个替买接收方地址和金额。'); return; }
+    var totalBuyWei=0n;
+    for(var i=0;i<items.length;i++){
+      if(!isAddr(items[i].addr)){ showError('第 '+(i+1)+' 行接收方地址不合法：'+items[i].addr); return; }
+      var num=parseFloat(items[i].amtStr);
+      if(!num || isNaN(num) || num<=0){ showError('第 '+(i+1)+' 行买入金额必须大于 0。'); return; }
+      items[i].wei=ethers.parseEther(items[i].amtStr);
+      totalBuyWei += items[i].wei;
+    }
+
+    var tickSpacing=parseInt($('pgTickSpacing').value,10) || 60;
+    var startTick=parseInt($('pgStartTick').value,10) || -23040;
+    var priceE18Str=$('pgPriceE18').value.trim() || '10000000000';
+    var feeBps=parseInt($('pgFeeBps').value,10) || 250;
+    var tolBps=parseInt($('pgTolBps').value,10) || 100;
+    if(!/^\d+$/.test(priceE18Str)){ showError('quotePerTokenE18 必须是正整数。'); return; }
+    var priceE18=BigInt(priceE18Str);
+
+    busy=true; $('btnPgLaunch').disabled=true; setProgress(15,true);
+    try{
+      await ensureBscChain();
+      var provider=new ethers.BrowserProvider(getEth());
+      var signer=await provider.getSigner();
+      var caller=await signer.getAddress();
+      account=caller;
+      var core=new ethers.Contract(coreAddr, CORE_ABI, signer);
+      var now=BigInt(Math.floor(Date.now()/1000));
+
+      log('读取链上 CoinDeployer / creationCode 与 owedDust…');
+      var dust=await core.owedDust(priceE18, tickSpacing, startTick);
+      if(!cachedDeployer || !cachedCode){
+        cachedDeployer=await core.coinDeployer();
+        var dep=new ethers.Contract(cachedDeployer, DEPLOYER_ABI, provider);
+        var regAddr=await dep.codeRegistry();
+        var reg=new ethers.Contract(regAddr, REGISTRY_ABI, provider);
+        cachedCode=await reg.creationCodeAt(now);
+      }
+      setProgress(35,true);
+      log('开始本地挖矿计算 6ea 尾号盐值（约 1–3 秒）…');
+
+      var pre={
+        nameHash: ethers.keccak256(ethers.toUtf8Bytes(name)),
+        symbolHash: ethers.keccak256(ethers.toUtf8Bytes(symbol)),
+        creatorEvm: ethers.zeroPadValue(caller, 32),
+        creatorSvm: ethers.ZeroHash,
+        homePcid: 56,
+        createdAt: now,
+        salt: ethers.ZeroHash,
+        chains: DEFAULT_CHAINS,
+        transportMask: 6,
+        rowsHash: DEFAULT_ROWS_HASH,
+        chainTids: DEFAULT_CHAIN_TIDS
+      };
+      var mined=await mineSaltFor6ea(pre, name, symbol, caller, cachedDeployer, cachedCode);
+      pre.salt=mined.salt;
+      log('挖矿成功（'+mined.tries+' 次，'+mined.ms+' ms）→ 预计新币地址：'+mined.tokenAddr,'ok');
+      setProgress(55,true);
+
+      var buys=items.map(function(it){
+        return { payer: caller, recipient: it.addr, quoteAmount: it.wei, minOut: 0n, deadline: 0n, nonce: 0n, sig: '0x' };
+      });
+      var openArgs={
+        quote: ethers.ZeroAddress,
+        tickSpacing: tickSpacing,
+        startTick: startTick,
+        quotePerTokenE18: priceE18,
+        toleranceBps: tolBps,
+        feeBps: feeBps,
+        buys: buys,
+        tokenomics: ethers.ZeroAddress,
+        metadataURI: meta
+      };
+      var totalValue = totalBuyWei + dust;
+      log('发起 open()：'+name+' ('+symbol+')，打包 '+items.length+' 个地址，总计 '+ethers.formatEther(totalBuyWei)+' BNB (+ '+dust.toString()+' wei dust)…');
+      var tx=await core.open(pre, name, symbol, openArgs, { value: totalValue });
+      log('交易已广播：'+tx.hash); setProgress(80,true);
+      var receipt=await tx.wait();
+      setProgress(100,true);
+      log('发币 + 打包替买已确认 ✅ 区块 '+receipt.blockNumber,'ok');
+
+      $('pgOutToken').textContent=mined.tokenAddr;
+      $('pgOutTx').textContent=tx.hash;
+      $('linkPgBscTx').href='https://bscscan.com/tx/'+tx.hash;
+      $('linkPgGmgnToken').href='https://gmgn.ai/bsc/token/'+mined.tokenAddr;
+      var recBox=$('pgOutRecipients');
+      recBox.innerHTML='';
+      items.forEach(function(it, idx){
+        var a=document.createElement('a');
+        a.className='chip';
+        a.href='https://gmgn.ai/bsc/address/'+it.addr;
+        a.target='_blank'; a.rel='noopener';
+        a.style.display='inline-flex'; a.style.alignItems='center';
+        a.textContent='GMGN 看地址 #'+(idx+1)+' ('+short(it.addr)+') ↗';
+        recBox.appendChild(a);
+      });
+      $('pgResultBox').classList.add('show');
+      $('pgResultBox').scrollIntoView({behavior:'smooth',block:'center'});
+      refreshPgBalance();
+    }catch(e){
+      var m=(e && (e.shortMessage||e.message))||String(e);
+      showError(m); setProgress(0,false);
+    }finally{
+      busy=false; $('btnPgLaunch').disabled=false; setTimeout(function(){ setProgress(0,false); },1200);
+    }
+  }
+
+  $('btnPgConnect').addEventListener('click', connectPg);
+  $('btnPgDisconnect').addEventListener('click', disconnectPg);
+  $('btnPgAddRow').addEventListener('click', function(){ addRow('', '0.1'); });
+  $('btnPgLaunch').addEventListener('click', executePangeaLaunch);
+  $('btnCopyPgToken').addEventListener('click', function(){ var s=$('pgOutToken').textContent; if(s && navigator.clipboard) navigator.clipboard.writeText(s).then(function(){ log('新代币地址已复制'); }); });
+  $('btnClearPgLog').addEventListener('click', function(){ logBox.innerHTML='<span class="dim">日志已清空。</span>'; });
+  log('Pangea V4 工具已就绪。支持单笔发币 + 建 Uniswap V4 池 + 多地址打包替买。');
 })();
 </script>
 </body>
